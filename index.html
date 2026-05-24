@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Simulador de Examen - Historia Económica Argentina</title>
+    <style>
+        /* ---------- ESTILOS BASE (sin modificar estructura, solo se añaden media queries al final) ---------- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f8f9fc;
+            --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --color-text-primary: #1a2c3e;
+            --color-text-secondary: #4a627a;
+            --color-text-tertiary: #7c8f9f;
+            --color-background-primary: #ffffff;
+            --color-background-secondary: #f1f4f9;
+            --color-border-tertiary: #e2e8f0;
+            --color-border-secondary: #cbd5e1;
+            --border-radius-md: 8px;
+            --border-radius-lg: 16px;
+        }
+
+        #app {
+            padding: 1rem;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 1.5rem;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--color-text-primary);
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat {
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .stat-n {
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--color-text-primary);
+        }
+
+        .stat-l {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: 2px;
+        }
+
+        .progress-wrap {
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--color-background-secondary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #1D9E75;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .card {
+            background: var(--color-background-primary);
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .qnum {
+            font-size: 12px;
+            color: var(--color-text-tertiary);
+            margin-bottom: 6px;
+        }
+
+        .qtag {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: var(--border-radius-md);
+            margin-bottom: 10px;
+            margin-left: 6px;
+        }
+
+        .tag-m1 {
+            background: #E1F5EE;
+            color: #0F6E56;
+        }
+
+        .tag-m2 {
+            background: #EEEDFE;
+            color: #3C3489;
+        }
+
+        .tag-vf {
+            background: #FAEEDA;
+            color: #633806;
+        }
+
+        .tag-mc {
+            background: #E6F1FB;
+            color: #0C447C;
+        }
+
+        .tag-multi {
+            background: #FBEAF0;
+            color: #72243E;
+        }
+
+        .qtext {
+            font-size: 15px;
+            color: var(--color-text-primary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            transition: all 0.15s;
+            background: var(--color-background-primary);
+        }
+
+        .opt:hover {
+            background: var(--color-background-secondary);
+            border-color: var(--color-border-secondary);
+        }
+
+        .opt.selected {
+            background: #E6F1FB;
+            border-color: #378ADD;
+        }
+
+        .opt.correct {
+            background: #EAF3DE;
+            border-color: #639922;
+        }
+
+        .opt.incorrect {
+            background: #FCEBEB;
+            border-color: #E24B4A;
+        }
+
+        .opt.reveal-correct {
+            background: #EAF3DE;
+            border-color: #639922;
+        }
+
+        .opt-letter {
+            min-width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--color-background-secondary);
+            border: 0.5px solid var(--color-border-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            flex-shrink: 0;
+        }
+
+        .opt.selected .opt-letter {
+            background: #378ADD;
+            color: #fff;
+            border-color: #378ADD;
+        }
+
+        .opt.correct .opt-letter {
+            background: #639922;
+            color: #fff;
+            border-color: #639922;
+        }
+
+        .opt.incorrect .opt-letter {
+            background: #E24B4A;
+            color: #fff;
+            border-color: #E24B4A;
+        }
+
+        .opt.reveal-correct .opt-letter {
+            background: #639922;
+            color: #fff;
+            border-color: #639922;
+        }
+
+        .opt-text {
+            font-size: 14px;
+            color: var(--color-text-primary);
+            line-height: 1.5;
+        }
+
+        .feedback {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: var(--border-radius-md);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .fb-correct {
+            background: #EAF3DE;
+            color: #27500A;
+            border: 0.5px solid #639922;
+        }
+
+        .fb-incorrect {
+            background: #FCEBEB;
+            color: #791F1F;
+            border: 0.5px solid #E24B4A;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--color-text-primary);
+            transition: all 0.15s;
+        }
+
+        .btn:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .btn-primary {
+            background: #1D9E75;
+            color: #fff;
+            border-color: #1D9E75;
+        }
+
+        .btn-primary:hover {
+            background: #0F6E56;
+            border-color: #0F6E56;
+        }
+
+        .btn-skip {
+            color: var(--color-text-secondary);
+        }
+
+        .results-screen {
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        .results-screen h2 {
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--color-text-primary);
+            margin-bottom: 8px;
+        }
+
+        .big-score {
+            font-size: 52px;
+            font-weight: 500;
+            color: #1D9E75;
+            margin: 1rem 0;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 1.5rem 0;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .filter-btn {
+            padding: 5px 12px;
+            font-size: 12px;
+            border: 0.5px solid var(--color-border-secondary);
+            border-radius: 20px;
+            background: var(--color-background-primary);
+            cursor: pointer;
+            color: var(--color-text-secondary);
+            transition: all 0.15s;
+        }
+
+        .filter-btn.active {
+            background: #1D9E75;
+            color: #fff;
+            border-color: #1D9E75;
+        }
+
+        .nav-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .nav-counter {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+
+        .checkbox-hint {
+            font-size: 12px;
+            color: var(--color-text-tertiary);
+            margin-bottom: 8px;
+        }
+
+        /* ---------- RESPONSIVE: MEDIA QUERIES PARA MÓVILES Y TABLETAS ---------- */
+        @media (max-width: 640px) {
+            #app {
+                padding: 0.75rem;
+                max-width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 1.35rem;
+                line-height: 1.3;
+            }
+            
+            .header p {
+                font-size: 0.8rem;
+            }
+            
+            /* Stats en 2 columnas en móvil */
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            
+            .stat {
+                padding: 8px 6px;
+            }
+            
+            .stat-n {
+                font-size: 20px;
+            }
+            
+            .card {
+                padding: 1.2rem;
+            }
+            
+            .qtext {
+                font-size: 0.95rem;
+                line-height: 1.5;
+            }
+            
+            .opt {
+                padding: 10px 10px;
+                gap: 8px;
+            }
+            
+            .opt-text {
+                font-size: 0.85rem;
+            }
+            
+            .opt-letter {
+                min-width: 20px;
+                height: 20px;
+                font-size: 11px;
+            }
+            
+            .btn {
+                padding: 8px 14px;
+                font-size: 0.85rem;
+                flex: 1 0 auto;
+            }
+            
+            .btn-row {
+                gap: 10px;
+            }
+            
+            /* filtros: wrap, botones más compactos */
+            .filter-bar {
+                gap: 8px;
+                margin-bottom: 1rem;
+            }
+            
+            .filter-btn {
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+            
+            .results-grid {
+                grid-template-columns: repeat(2, 1fr);
+                max-width: 280px;
+                gap: 12px;
+            }
+            
+            .big-score {
+                font-size: 44px;
+            }
+            
+            .results-screen {
+                padding: 1.5rem 0.5rem;
+            }
+            
+            .nav-row {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            
+            .nav-counter {
+                font-size: 12px;
+            }
+            
+            .feedback {
+                font-size: 12px;
+                padding: 8px 10px;
+            }
+            
+            .checkbox-hint {
+                font-size: 11px;
+            }
+        }
+        
+        /* Pantallas muy pequeñas ( < 480px ) */
+        @media (max-width: 480px) {
+            .stats-bar {
+                gap: 8px;
+            }
+            
+            .stat-n {
+                font-size: 18px;
+            }
+            
+            .stat-l {
+                font-size: 10px;
+            }
+            
+            .card {
+                padding: 1rem;
+            }
+            
+            .qtext {
+                font-size: 0.9rem;
+            }
+            
+            .opt-text {
+                font-size: 0.8rem;
+            }
+            
+            .btn {
+                padding: 7px 12px;
+                font-size: 0.8rem;
+            }
+            
+            .filter-btn {
+                padding: 5px 10px;
+                font-size: 10px;
+            }
+            
+            .big-score {
+                font-size: 38px;
+            }
+            
+            .results-screen h2 {
+                font-size: 1.25rem;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            
+            .tag-m1, .tag-m2, .tag-vf, .tag-mc, .tag-multi {
+                font-size: 10px;
+                padding: 2px 6px;
+                margin-left: 4px;
+            }
+        }
+        
+        /* Ajuste para tablets pequeñas (entre 641px y 768px) mejora la legibilidad */
+        @media (min-width: 641px) and (max-width: 768px) {
+            #app {
+                max-width: 680px;
+                padding: 1rem;
+            }
+            
+            .stats-bar {
+                gap: 12px;
+            }
+            
+            .card {
+                padding: 1.4rem;
+            }
+        }
+        
+        /* Evitar que los botones se vean apretados en landscape en móviles */
+        @media (max-width: 640px) and (orientation: landscape) {
+            .stats-bar {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .card {
+                padding: 1rem;
+            }
+            
+            .btn-row {
+                margin-top: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="header">
+        <h1>Simulador de examen — Módulos 1 y 2</h1>
+        <p>Historia Económica Argentina · 130 preguntas · Multiple choice, V/F y selección múltiple</p>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+        <div class="stat"><div class="stat-n" id="sTotal">130</div><div class="stat-l">Preguntas</div></div>
+        <div class="stat"><div class="stat-n" id="sCorrect" style="color:#639922">0</div><div class="stat-l">Correctas</div></div>
+        <div class="stat"><div class="stat-n" id="sWrong" style="color:#E24B4A">0</div><div class="stat-l">Incorrectas</div></div>
+        <div class="stat"><div class="stat-n" id="sPct">0%</div><div class="stat-l">Puntaje</div></div>
+    </div>
+
+    <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="progress-text" id="progressText">0 / 130</div>
+    </div>
+
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all')">Todas</button>
+        <button class="filter-btn" onclick="setFilter('m1')">Módulo 1</button>
+        <button class="filter-btn" onclick="setFilter('m2')">Módulo 2</button>
+        <button class="filter-btn" onclick="setFilter('vf')">V/F</button>
+        <button class="filter-btn" onclick="setFilter('mc')">Multiple choice</button>
+        <button class="filter-btn" onclick="setFilter('multi')">Multi-opción</button>
+    </div>
+
+    <div id="questionArea"></div>
+    <div id="resultsArea" style="display:none"></div>
+</div>
+
+<script>
+    const ALL_QUESTIONS = [
+        {id:1,mod:"m1",type:"mc",q:"¿Cuáles son los tres pilares fundamentales del modelo agroexportador argentino (1880-1914)?",opts:["Industria, comercio y finanzas","Tierras, inmigrantes y capitales extranjeros","Estado, sindicatos y empresas","Ferrocarriles, puertos y frigoríficos"],ans:[1],exp:"El modelo agroexportador se sustentó en la incorporación de nuevas tierras, la llegada masiva de inmigrantes y el ingreso de capitales extranjeros que financiaron infraestructura clave."},
+        {id:2,mod:"m1",type:"vf",q:"La teoría del bien primario exportable sostiene que el desarrollo económico argentino dependió principalmente de transformaciones internas profundas.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Según esta teoría, el desarrollo no respondió a transformaciones internas sino a factores externos, especialmente la demanda internacional de productos primarios."},
+        {id:3,mod:"m1",type:"mc",q:"¿En qué año se consolidó el proceso de incorporación masiva de tierras y factores en la Pampa húmeda?",opts:["1853","1862","1880","1910"],ans:[2],exp:"A partir de 1880 convergieron la reducción de costos de transporte y la creación de un marco institucional estable tras la organización nacional."},
+        {id:4,mod:"m1",type:"mc",q:"¿Cuál fue la tasa de crecimiento promedio anual de la economía argentina entre 1880 y 1914?",opts:["2%","4%","6%","8%"],ans:[2],exp:"La economía creció a una tasa promedio anual cercana al 6%, manteniéndose como una de las más dinámicas del mundo durante más de tres décadas."},
+        {id:5,mod:"m1",type:"vf",q:"La Constitución Nacional de 1853 fue clave para garantizar derechos de propiedad y atraer capitales extranjeros.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La Constitución de 1853 sentó las bases jurídicas e institucionales para el desarrollo económico y la integración a la división internacional del trabajo."},
+        {id:6,mod:"m1",type:"mc",q:"¿Qué institución creada en 1899 prohibió al Estado financiarse mediante emisión monetaria?",opts:["Banco Nación","Banco de la Provincia de Buenos Aires","Caja de Conversión","Ministerio de Hacienda"],ans:[2],exp:"La Caja de Conversión fue creada en 1899 para restaurar la confianza monetaria, estableciendo el patrón oro y prohibiendo el financiamiento estatal mediante emisión."},
+        {id:7,mod:"m1",type:"vf",q:"El patrón oro implicaba que cuando había déficit en la balanza de pagos, la oferta monetaria se expandía automáticamente.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Un déficit reducía las reservas y contraía la base monetaria, no la expandía. El mecanismo ajustaba el desequilibrio vía contracción de precios internos."},
+        {id:8,mod:"m1",type:"mc",q:"¿Cuál fue el principal factor dinámico del crecimiento de la producción argentina entre 1880 y 1930?",opts:["La industria nacional","La demanda externa de bienes agropecuarios","El gasto público interno","La sustitución de importaciones"],ans:[1],exp:"La demanda externa fue el principal motor, especialmente la demanda europea de productos agropecuarios como cereales, lana y carne."},
+        {id:9,mod:"m1",type:"multi",q:"¿Cuáles de los siguientes productos ganaron importancia en las exportaciones argentinas a fines del siglo XIX? (seleccioná todas las correctas)",opts:["Trigo","Maíz","Automóviles","Lino","Textiles industriales"],ans:[0,1,3],exp:"Además de las tradicionales lanas y cueros, comenzaron a adquirir importancia el trigo, el maíz y el lino, respondiendo a la evolución del consumo en Europa."},
+        {id:10,mod:"m1",type:"vf",q:"La refrigeración fue una innovación tecnológica clave para que Argentina accediera al mercado británico de carnes.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La transformación en los medios de conservación, especialmente la refrigeración, permitió a Argentina acceder al mercado británico en condiciones favorables."},
+        {id:11,mod:"m1",type:"mc",q:"¿Cuánto creció el índice general de precios de exportación entre 1900 y 1914?",opts:["18%","25%","38%","52%"],ans:[2],exp:"Entre 1900 y 1914, el índice general de precios de exportación creció un 38%, con un alza del 34% en granos y 40% en productos pecuarios."},
+        {id:12,mod:"m1",type:"mc",q:"¿Cuál fue la población argentina en 1929, reflejando el crecimiento por inmigración masiva?",opts:["4.200.000","7.800.000","11.600.000","15.000.000"],ans:[2],exp:"La población pasó de 1.737.000 en 1869 a 11.600.000 en 1929, con un crecimiento promedio del 3,2% anual impulsado por la inmigración."},
+        {id:13,mod:"m1",type:"vf",q:"La crisis de 1890 fue causada principalmente por la especulación financiera, el aumento de la deuda y la inestabilidad política.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La sobreespeculación financiera, el aumento de la deuda y la inestabilidad política desencadenaron el colapso económico y monetario de 1890."},
+        {id:14,mod:"m1",type:"mc",q:"¿Cuál fue la consecuencia directa de la crisis de 1890 para el sistema monetario argentino?",opts:["Se expandió la emisión para estimular la economía","Hubo depreciación del peso, fuga de capitales y cierre de bancos","Se adoptó el patrón plata","El Estado absorbió todos los bancos privados"],ans:[1],exp:"La crisis generó depreciación del peso, fuga de capitales y cierre de bancos, exponiendo las debilidades de un sistema basado en emisión descontrolada."},
+        {id:15,mod:"m1",type:"mc",q:"¿Qué banco quebró en 1890 evidenciando la dependencia argentina del crédito externo?",opts:["Banco de la Nación","Banco de la Provincia de Buenos Aires","Baring Brothers","Banco Río de la Plata"],ans:[2],exp:"La quiebra de Baring Brothers evidenció la dependencia del sistema argentino respecto del crédito externo y del contexto internacional."},
+        {id:16,mod:"m1",type:"vf",q:"El sistema del patrón oro permitía al gobierno expandir la cantidad de dinero en circulación de forma autónoma.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. El patrón oro implicaba una política monetaria endógena, sin capacidad autónoma del Estado para expandir la oferta monetaria."},
+        {id:17,mod:"m1",type:"mc",q:"¿Cuáles son las tres reglas fundamentales del patrón oro según el material?",opts:["Emisión libre, tipo de cambio flotante y reservas mínimas del 10%","Moneda convertible en oro, tipo de cambio fijo y emisión determinada por balanza de pagos","Patrón bimetálico, deuda nula y libre comercio","Convertibilidad en plata, política fiscal activa y aranceles nulos"],ans:[1],exp:"El patrón oro se basaba en: moneda convertible en oro, tipo de cambio fijo, y variaciones en la emisión determinadas por los saldos de la balanza de pagos."},
+        {id:18,mod:"m1",type:"mc",q:"Tras la crisis de 1890, ¿quién asumió la presidencia de Argentina negociando con el Banco de Inglaterra?",opts:["Bartolomé Mitre","Domingo F. Sarmiento","Carlos Pellegrini","Luis Sáenz Peña"],ans:[2],exp:"Carlos Pellegrini, que se encontraba en la vicepresidencia, asumió tras la renuncia de Juárez Celman y negoció con el Banco de Inglaterra condiciones para el control fiscal y monetario."},
+        {id:19,mod:"m1",type:"multi",q:"¿Cuáles de las siguientes medidas se tomaron tras la crisis de 1890? (seleccioná todas las correctas)",opts:["Reducción del gasto público","Fundación del Banco de la Nación Argentina","Eliminación de todos los aranceles","Incremento de aranceles a importaciones","Recortes en sueldos estatales"],ans:[0,1,3,4],exp:"Se implementaron: reducción del gasto, creación del Banco de la Nación, recortes salariales y aumento de aranceles abonados en oro."},
+        {id:20,mod:"m1",type:"vf",q:"El Banco de la Nación Argentina fue creado con fuertes restricciones para otorgar crédito al gobierno.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El Banco de la Nación tenía limitaciones estrictas para otorgar crédito al gobierno, lo que fortaleció su rol como actor confiable en la economía."},
+        {id:21,mod:"m1",type:"mc",q:"¿Qué describe el 'trilema macroeconómico' relevante para la Argentina con la Caja de Conversión?",opts:["No se puede tener simultáneamente tipo de cambio fijo, libre movilidad de capitales y política monetaria autónoma","No se puede tener simultáneamente inflación baja, pleno empleo y superávit fiscal","No se puede crecer con estabilidad sin sacrificar equidad","No se puede industrializar sin acumular deuda externa"],ans:[0],exp:"El trilema establece que un país no puede tener al mismo tiempo tipo de cambio fijo, movilidad perfecta de capitales y política monetaria independiente."},
+        {id:22,mod:"m1",type:"mc",q:"¿En qué año Argentina realizó su primer intento de convertibilidad general?",opts:["1853","1867","1881","1890"],ans:[1],exp:"En 1867 se intentó implementar un experimento de convertibilidad a nivel nacional, que funcionó relativamente bien hasta que los flujos de capital se revirtieron en 1873."},
+        {id:23,mod:"m1",type:"vf",q:"La industria azucarera tucumana y la vitivinícola en Cuyo lograron subsistir e incluso consolidarse durante el período agroexportador.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Aunque muchas industrias artesanales fueron desplazadas por productos importados, la industria azucarera en Tucumán y la vitivinícola en Cuyo lograron consolidarse."},
+        {id:24,mod:"m1",type:"mc",q:"¿Qué fenómeno describe la Ley de la Teoría Cuantitativa del Dinero (M × V = P × Y) en el contexto del patrón oro?",opts:["Una contracción monetaria genera inflación si la velocidad es constante","Si M cae con V y Y constantes, P también cae, aumentando competitividad exportadora","Un aumento de M siempre genera crecimiento del producto Y","La velocidad de circulación V es siempre variable"],ans:[1],exp:"Bajo patrón oro, la contracción monetaria ante déficit de pagos reducía precios internos, aumentando la competitividad de exportaciones y reduciendo importaciones, ajustando el desequilibrio."},
+        {id:25,mod:"m1",type:"mc",q:"¿Cuál fue la tasa promedio de crecimiento anual del PBI entre 1900 y 1928?",opts:["2%","3,5%","5%","7%"],ans:[2],exp:"Entre 1900 y 1928, el PBI argentino creció a una tasa promedio del 5% anual acumulativo, reflejando un proceso de expansión excepcional en el contexto global."},
+        {id:26,mod:"m1",type:"multi",q:"¿Cuáles de los siguientes factores explican el crecimiento 1900-1928? (seleccioná todas las correctas)",opts:["Demanda y precios internacionales favorables","Inmigración masiva de España e Italia","Inversión de capitales extranjeros en infraestructura","Industrialización pesada autónoma","Incorporación de nuevas tierras en la Pampa"],ans:[0,1,2,4],exp:"Los factores fueron: demanda internacional, inmigración, capitales extranjeros en ferrocarriles y puertos, e incorporación de tierras en la Pampa húmeda."},
+        {id:27,mod:"m1",type:"vf",q:"La Primera Guerra Mundial benefició al modelo agroexportador argentino porque expandió el comercio mundial.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. La guerra interrumpió el comercio marítimo global, redujo importaciones de bienes manufacturados y afectó los flujos de capitales internacionales, perjudicando el modelo."},
+        {id:28,mod:"m1",type:"mc",q:"¿Qué empresa ilustra las transformaciones económicas de Argentina entre la Primera Guerra Mundial y los años 20 en el material?",opts:["Estancia El Progreso","Fábrica Argentina de Aviones","Compañía Argentina de Carnes Congeladas","La Esperanza textil"],ans:[2],exp:"La Compañía Argentina de Carnes Congeladas (CAP) fue la empresa emblemática que reflejó las transformaciones económicas de Argentina entre la Primera Guerra Mundial y los años 20."},
+        {id:29,mod:"m1",type:"vf",q:"En los años 20, Argentina experimentó un período de 'prosperidad de entreguerras' impulsado por la recuperación del comercio internacional.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Los años 20 trajeron un período de relativa prosperidad, conocido como la 'prosperidad de entreguerras', con recuperación del comercio y auge exportador."},
+        {id:30,mod:"m1",type:"mc",q:"¿Qué limitación estratégica tenía Argentina en su comercio durante los años 20?",opts:["Falta de infraestructura ferroviaria","Dependencia excesiva del mercado británico sin diversificación hacia EE.UU.","Exceso de importaciones de bienes de capital","Escasez de mano de obra rural"],ans:[1],exp:"La falta de acuerdos sólidos con EE.UU. y la dependencia del mercado británico fueron debilidades estratégicas que quedarían expuestas con la crisis de 1929."},
+        {id:31,mod:"m1",type:"mc",q:"¿Qué período se describe como la 'Gran Depresión' y qué consecuencia tuvo para Argentina?",opts:["1914-1918: caída de exportaciones cárnicas","1929-1930: caída de precios de exportación y restricción del crédito internacional","1945-1946: fin de la Segunda Guerra y cierre de mercados","1955-1956: derrumbe del modelo peronista"],ans:[1],exp:"La Gran Depresión de 1929 afectó a Argentina con caída de precios de exportación, restricciones comerciales y contracción del crédito internacional."},
+        {id:32,mod:"m1",type:"vf",q:"El Plan Pinedo buscó reorientar la economía argentina hacia la industrialización y reducir la dependencia externa.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El Plan Pinedo fue una estrategia que buscó reorientar la economía hacia la industrialización, reduciendo la dependencia de mercados externos y promoviendo crecimiento equilibrado."},
+        {id:33,mod:"m1",type:"mc",q:"¿Qué sector industrial emblemático creció durante la Segunda Guerra Mundial en Argentina?",opts:["Industria textil","Fábrica Argentina de Aviones (FMA)","Industria azucarera","Molinos harineros"],ans:[1],exp:"La FMA creció durante la guerra, ya que las restricciones a la importación de equipos impulsaron el desarrollo de capacidades locales de aviación."},
+        {id:34,mod:"m1",type:"multi",q:"¿Cuáles de estos sectores impulsó el Estado argentino durante la Segunda Guerra Mundial? (seleccioná todas las correctas)",opts:["Industria textil","Industria química","Siderurgia","Industria alimentaria","Banca internacional"],ans:[0,1,2,3],exp:"Se impulsaron industrias clave como la textil, química, siderurgia y alimentaria, reemplazando bienes antes importados con producción local."},
+        {id:35,mod:"m1",type:"vf",q:"La Ley de Peel de 1844 del Reino Unido inspiró el modelo de la Caja de Conversión argentina.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La implementación de la Caja de Conversión y el Banco de la Nación fue inspirada en la Ley de Peel de 1844 del Reino Unido."},
+        {id:36,mod:"m1",type:"mc",q:"¿Qué caracterizó a la estructura industrial argentina en el período 1880-1930?",opts:["Gran industria pesada diversificada","Estructura dual: pequeñas industrias de consumo interno y grandes establecimientos de exportación","Predominio de la industria de alta tecnología","Estado sin participación en el sector industrial"],ans:[1],exp:"La estructura industrial fue claramente dual: pequeñas industrias orientadas al mercado interno y grandes establecimientos exportadores como frigoríficos y molinos harineros."},
+        {id:37,mod:"m1",type:"vf",q:"El régimen de bancos nacionales garantidos de 1887 incrementó la fragilidad del sistema monetario al expandir la emisión respaldada en bonos.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Ese régimen permitió emitir billetes respaldados por bonos del gobierno financiados con préstamos externos, incrementando la fragilidad ante crisis de confianza."},
+        {id:38,mod:"m1",type:"mc",q:"¿Qué representó la federalización de Buenos Aires y la unificación de la moneda en 1880?",opts:["El inicio del modelo sustitutivo de importaciones","La base institucional y monetaria para la expansión del comercio e inversiones","La creación del primer banco central argentino","La eliminación de todos los impuestos provinciales"],ans:[1],exp:"La federalización de Buenos Aires y la unificación de la moneda en 1880 fortalecieron el marco para la expansión del comercio y las inversiones."},
+        {id:39,mod:"m1",type:"mc",q:"¿En qué año se creó el fondo de amortización durante la presidencia de Bartolomé Mitre?",opts:["1852","1862","1866","1870"],ans:[1],exp:"Durante la presidencia de Mitre (que comenzó en 1862), se creó el fondo de amortización, fortaleciendo la confianza de los acreedores y estabilizando las finanzas públicas."},
+        {id:40,mod:"m1",type:"vf",q:"La contracción del comercio mundial durante la Primera Guerra obligó a Argentina a un crecimiento incipiente del sector industrial.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La disminución de las importaciones manufacturadas impulsó transformaciones productivas internas y un crecimiento incipiente del sector industrial."},
+        {id:41,mod:"m1",type:"mc",q:"¿Qué consecuencia tuvo para las finanzas públicas el impacto de la Primera Guerra Mundial?",opts:["Superávit fiscal por aumento de impuestos aduaneros","Contracción de la recaudación por caída del comercio exterior","Expansión del crédito externo para obras públicas","Aumento del gasto en defensa que compensó la caída tributaria"],ans:[1],exp:"La contracción del comercio exterior durante la guerra redujo la recaudación fiscal (principalmente aranceles a importaciones), generando tensiones en las finanzas públicas."},
+        {id:42,mod:"m1",type:"multi",q:"¿Cuáles de las siguientes características tuvo el sistema monetario antes de 1890? (seleccioná todas las correctas)",opts:["Alta inestabilidad y falta de consensos políticos","Emisión descontrolada para financiar al Estado","Existencia de un banco central sólido con política consistente","Constante necesidad de financiamiento estatal","Moneda estable y convertible"],ans:[0,1,3],exp:"El sistema pre-1890 se caracterizó por alta inestabilidad, emisión descontrolada para financiar al Estado y constante necesidad de financiamiento estatal."},
+        {id:43,mod:"m1",type:"vf",q:"La teoría del bien primario exportable considera que Argentina se desarrolló como país central en la división internacional del trabajo.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. La teoría describe a Argentina integrándose como país periférico a la división internacional del trabajo, especializándose en bienes primarios para los países industrializados centrales."},
+        {id:44,mod:"m1",type:"mc",q:"¿Cuál fue el principal origen de los inmigrantes que llegaron a Argentina entre 1880 y 1914?",opts:["Francia y Alemania","España e Italia","Inglaterra y Portugal","Polonia y Rusia"],ans:[1],exp:"La inmigración masiva provino principalmente de España e Italia, aportando los recursos humanos necesarios para ampliar la frontera productiva."},
+        {id:45,mod:"m1",type:"mc",q:"Según la teoría de la ventaja comparativa aplicada al período agroexportador, ¿qué explicaba la especialización argentina?",opts:["La intervención estatal que protegía la industria nacional","La abundancia relativa de tierra y recursos agropecuarios en un mercado global abierto","El acceso privilegiado a tecnología industrial europea","La política arancelaria que penalizaba importaciones"],ans:[1],exp:"Argentina se especializó en productos agropecuarios por sus ventajas comparativas: abundancia de tierras fértiles y recursos naturales que la posicionaban favorablemente en el mercado mundial."},
+        {id:46,mod:"m2",type:"mc",q:"¿Cuáles fueron los tres objetivos fundamentales de la política económica peronista entre 1946 y 1949?",opts:["Exportaciones, ahorro externo y libre mercado","Pleno empleo, industrialización y mejora del salario real","Equilibrio fiscal, patrón oro y apertura comercial","Privatizaciones, desregulación y reducción del Estado"],ans:[1],exp:"El primer peronismo persiguió tres objetivos: pleno empleo, industrialización con apoyo estatal y mejora sustancial en la remuneración real de los asalariados."},
+        {id:47,mod:"m2",type:"vf",q:"El IAPI (Instituto Argentino de Promoción del Intercambio) tenía por función monopolizar la compra-venta de productos agropecuarios.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El IAPI monopolizaba la compra-venta de productos agropecuarios para sostener el gasto público y controlar precios, siendo un instrumento central del modelo peronista."},
+        {id:48,mod:"m2",type:"mc",q:"¿Qué posición geopolítica adoptó Perón en el contexto de la Guerra Fría?",opts:["Alianza con los Estados Unidos contra el comunismo","Neutralidad activa denominada 'tercera posición'","Integración al bloque soviético","Alineamiento con el Commonwealth británico"],ans:[1],exp:"Perón adoptó la 'tercera posición', manteniendo la neutralidad frente al conflicto de la Guerra Fría entre EE.UU. y la URSS."},
+        {id:49,mod:"m2",type:"vf",q:"El 17 de octubre de 1945 fue un acontecimiento que debilitó políticamente a Perón.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. El 17 de octubre, trabajadores organizados coparon la Plaza de Mayo exigiendo la liberación de Perón, fortaleciendo su imagen y catapultándolo hacia la presidencia en 1946."},
+        {id:50,mod:"m2",type:"mc",q:"¿Cuál fue el tratado firmado en 1946 que reflejó las tensiones económicas externas de Argentina con Gran Bretaña?",opts:["Tratado Miranda-Eady","Acuerdo Roca-Runciman","Pacto de Varsovia económico","Plan Marshall sudamericano"],ans:[0],exp:"El tratado Eady-Miranda de 1946 reguló las negociaciones por las libras bloqueadas con el Reino Unido, reflejando las tensiones económicas externas del peronismo."},
+        {id:51,mod:"m2",type:"multi",q:"¿Cuáles de los siguientes sectores fueron nacionalizados durante el primer peronismo? (seleccioná todas las correctas)",opts:["Ferrocarriles","Empresas de energía","Telefonía","Bancos comerciales privados","Gas"],ans:[0,1,2,4],exp:"Se nacionalizaron ferrocarriles, empresas de energía, telefonía y gas, buscando controlar las palancas del desarrollo industrial y social."},
+        {id:52,mod:"m2",type:"vf",q:"La visión económica de Perón se basaba en la lucha de clases como motor del progreso social.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. La visión peronista se basaba en la 'armonía de clases', contrapuesta al concepto de lucha de clases, promoviendo la colaboración entre capital y trabajo."},
+        {id:53,mod:"m2",type:"mc",q:"¿Qué ocurrió con la inflación en Argentina en 1949 bajo el peronismo?",opts:["Fue del 5%, la más baja desde la organización nacional","Creció un 31%, la mayor suba desde la crisis de 1880","Se mantuvo estable gracias al IAPI","Cayó al 2% por la política del Banco Central"],ans:[1],exp:"En 1949 el índice de precios al consumidor creció un 31%, la mayor suba desde la crisis de 1880, evidenciando el agotamiento del modelo."},
+        {id:54,mod:"m2",type:"mc",q:"¿Qué cambio institucional se realizó al Banco Central en 1949 que paradójicamente agravó la inflación?",opts:["Se aumentó el encaje legal al 50%","Se eliminó la cláusula de respaldo mínimo del 25% sobre la base monetaria","Se fusionó con el Banco de la Nación","Se adoptó nuevamente el patrón oro"],ans:[1],exp:"Se eliminó la cláusula que obligaba al BCRA a mantener un respaldo mínimo del 25%, lo que habilitó mayor emisión monetaria mientras se intentaba controlar la inflación."},
+        {id:55,mod:"m2",type:"vf",q:"El 'cuello de botella externo' describe las restricciones que impone el sector externo al crecimiento económico sostenido.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El cuello de botella externo es una expresión que describe las restricciones que impone el sector externo al crecimiento económico sostenido, característica central de la economía argentina."},
+        {id:56,mod:"m2",type:"mc",q:"¿Qué funcionario asumió el manejo económico en 1949 con una visión más pragmática?",opts:["José Ber Gelbard","Alfredo Gómez Morales","Raúl Prebisch","Federico Pinedo"],ans:[1],exp:"Alfredo Gómez Morales, un técnico con formación económica sólida y visión pragmática, fue designado para recuperar el control macroeconómico sin abandonar los postulados justicialistas."},
+        {id:57,mod:"m2",type:"mc",q:"¿Cuál es la característica del ciclo 'stop and go' que afectó a Argentina durante las décadas de 1950 y 1960?",opts:["Expansión permanente del PBI sin fluctuaciones","Fases de crecimiento seguidas de crisis externas que obligaban a frenar el crecimiento","Ciclos de industrialización seguidos de desindustrialización","Alternancia entre superávit y déficit fiscal sin impacto en el PBI"],ans:[1],exp:"El stop and go era un patrón cíclico donde fases de expansión generaban presiones sobre la balanza de pagos, forzando políticas contractivas que causaban recesión."},
+        {id:58,mod:"m2",type:"vf",q:"El desarrollismo de Frondizi rechazaba totalmente la inversión extranjera directa en sectores estratégicos.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Frondizi apostó fuertemente a la inversión extranjera directa como palanca para ampliar la infraestructura productiva, a pesar de haber criticado esa dependencia en el pasado."},
+        {id:59,mod:"m2",type:"mc",q:"¿Cuál fue el diagnóstico central del desarrollismo cepalino adoptado por Frondizi?",opts:["Argentina debía profundizar su especialización agroexportadora","El modelo agroexportador tenía un techo y era necesaria una economía industrial diversificada","La inversión extranjera era nociva para el desarrollo nacional","El libre mercado sin intervención estatal resolvería las restricciones externas"],ans:[1],exp:"El diagnóstico desarrollista era que la economía no podía depender de exportaciones primarias y que debía avanzar hacia una economía industrial diversificada y autosuficiente."},
+        {id:60,mod:"m2",type:"multi",q:"¿Cuáles fueron los pilares del proyecto industrial frondicista? (seleccioná todas las correctas)",opts:["Autoabastecimiento energético (petróleo y gas)","Fomento de la siderurgia (SOMISA)","Saneamiento del sistema eléctrico","Reducción del Estado a su mínima expresión","Expansión vial e industria automotriz"],ans:[0,1,2,4],exp:"El desarrollismo se apoyó en autoabastecimiento energético, siderurgia (SOMISA), saneamiento eléctrico, industrias básicas y expansión vial e industria automotriz."},
+        {id:61,mod:"m2",type:"vf",q:"SOMISA en San Nicolás fue el emblema del esfuerzo siderúrgico durante el frondicismo.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La planta de SOMISA en San Nicolás fue el emblema del esfuerzo por impulsar la producción nacional de acero, hierro y carbón durante el gobierno de Frondizi."},
+        {id:62,mod:"m2",type:"mc",q:"¿Cuál fue la 'trampa de la pobreza' identificada por el desarrollismo?",opts:["Los países pobres no exportan lo suficiente para pagar su deuda","Los países pobres no ahorran, no invierten, no crecen y no rompen el subdesarrollo","Los países pobres no tienen tierra suficiente para la agricultura","Los países pobres no tienen mercado interno para industrializarse"],ans:[1],exp:"La 'trampa de la pobreza' identificada por el desarrollismo: los países pobres no ahorran lo suficiente, por lo tanto no invierten, no crecen ni rompen con el subdesarrollo."},
+        {id:63,mod:"m2",type:"vf",q:"Las pymes nacionales como INDUMA S.A. fueron las principales beneficiarias del modelo desarrollista frondicista.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Las pymes nacionales quedaron excluidas de los principales beneficios del modelo, afectadas por la devaluación y el sesgo favorable a firmas extranjeras."},
+        {id:64,mod:"m2",type:"mc",q:"¿Cuánto fue el aumento salarial decretado por Frondizi al asumir como concesión política?",opts:["20%","40%","60%","80%"],ans:[2],exp:"Frondizi decretó un aumento del 60% en los salarios básicos de convenio, una medida que generó fuerte presión sobre las finanzas públicas y privadas."},
+        {id:65,mod:"m2",type:"mc",q:"¿Qué representó el Programa de Chascomús de 1960 en el pensamiento de Frondizi?",opts:["El regreso al modelo agroexportador tradicional","La aceptación del capital externo como palanca del desarrollo sin que ello implicara pérdida de soberanía","El rechazo definitivo al FMI y la deuda externa","La estatización completa del sector energético"],ans:[1],exp:"El Programa de Chascomús planteó que la soberanía nacional no debía impedir la incorporación de capital externo, usando el ahorro externo para ampliar la infraestructura productiva."},
+        {id:66,mod:"m2",type:"vf",q:"El gobierno de Arturo Illia (1963-1966) buscó explícitamente romper con la lógica stop and go.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Illia procuró mantener una senda de crecimiento sostenido sin recurrir a ajustes recesivos como respuesta a los desequilibrios externos."},
+        {id:67,mod:"m2",type:"mc",q:"¿Cuál fue la estrategia de Illia frente al déficit comercial incipiente, a diferencia del ajuste clásico?",opts:["Devaluación brusca para mejorar la competitividad exportadora","Estímulo al aparato productivo, estabilidad de precios y asignación de crédito a sectores industriales","Reducción drástica del gasto público para equilibrar el presupuesto","Apertura comercial para reducir precios domésticos"],ans:[1],exp:"Illia promovió estimular el aparato productivo, estabilizar precios y asignar crédito a sectores industriales en lugar de aplicar el ajuste recesivo tradicional."},
+        {id:68,mod:"m2",type:"vf",q:"El golpe de Estado de 1966 que derrocó a Illia se produjo por un colapso macroeconómico.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. El golpe no respondió a un colapso macroeconómico sino a la persistencia de un orden político condicionado, donde el veto de sectores conservadores se impuso."},
+        {id:69,mod:"m2",type:"mc",q:"¿Qué empresa ilustra en el material el modelo de crecimiento con estabilidad de Illia?",opts:["Fábrica Argentina de Aviones","Textiles Argentinos S.A.","Laboratorios Andina S.A.","Estancia El Progreso"],ans:[2],exp:"Laboratorios Andina S.A. es el caso de estudio del módulo sobre Illia, mostrando cómo la previsibilidad macroeconómica y el mercado interno permitieron crecer a firmas medianas."},
+        {id:70,mod:"m2",type:"multi",q:"¿Cuáles de los siguientes elementos caracterizaron la política económica de Illia? (seleccioná todas las correctas)",opts:["Control moderado de precios","Mantenimiento del tipo de cambio nominal estable","Anulación de contratos petroleros de Frondizi","Abandono del patrón oro","Estímulo al crédito productivo"],ans:[0,1,2,4],exp:"Illia aplicó control de precios moderado, mantuvo el tipo de cambio nominal, anuló contratos petroleros y estimuló el crédito productivo como pilares de su política económica."},
+        {id:71,mod:"m2",type:"vf",q:"El peronismo priorizó la industrialización sustitutiva de importaciones para fortalecer el mercado interno.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El primer peronismo impulsó una política basada en la industrialización sustitutiva y el fortalecimiento del mercado interno, combinando aumentos salariales y protección arancelaria."},
+        {id:72,mod:"m2",type:"mc",q:"¿Cuál fue el principal problema que evidenció el agotamiento del modelo peronista hacia 1949?",opts:["El agotamiento de las reservas de tierra en la Pampa","La escasez de divisas y dificultades para financiar las importaciones industriales","La falta de inmigrantes para el sector agropecuario","El retiro de inversiones extranjeras del sector energético"],ans:[1],exp:"El agotamiento de reservas acumuladas en la Segunda Guerra y los desequilibrios del comercio exterior generaron dificultades para financiar las importaciones necesarias para la industria."},
+        {id:73,mod:"m2",type:"vf",q:"La doctrina justicialista proponía un modelo económico como síntesis entre el liberalismo y el colectivismo.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El discurso oficial describía la doctrina justicialista como un modelo intermedio entre el liberalismo y el colectivismo, basado en la función social de la propiedad."},
+        {id:74,mod:"m2",type:"mc",q:"¿Qué conflicto laboral ilustró el desgaste del pacto social peronista hacia 1952?",opts:["Huelga de obreros de la construcción de Buenos Aires","Huelga ferroviaria en la que Eva Perón intervino personalmente","Paro general de la CGT contra el ajuste","Conflicto en la industria azucarera de Tucumán"],ans:[1],exp:"La huelga ferroviaria fue un episodio ilustrativo: Eva Perón intervino personalmente recorriendo estaciones, mostrando cómo la crisis erosionaba la legitimidad del modelo político."},
+        {id:75,mod:"m2",type:"mc",q:"¿Qué sector no recibió grandes beneficios durante el modelo de Illia según el material?",opts:["Industria liviana","Sector agropecuario","Laboratorios farmacéuticos","Empresas medianas del mercado interno"],ans:[1],exp:"El sector agropecuario tuvo un desempeño modesto bajo Illia, ya que las políticas de tipo de cambio estable y controles de exportaciones limitaron sus incentivos a invertir."},
+        {id:76,mod:"m2",type:"vf",q:"Frondizi había sido un crítico del capital extranjero en el sector petrolero antes de asumir la presidencia.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Antes de ser presidente, Frondizi había defendido el nacionalismo económico y el rol excluyente del Estado en el petróleo, criticando la dependencia del capital extranjero."},
+        {id:77,mod:"m2",type:"mc",q:"¿Cuál fue uno de los resultados económicos inmediatos de las políticas de Frondizi en 1959?",opts:["Crecimiento del PBI, reducción de la inflación y mejora de los salarios reales","Recesión, inflación récord, caída del salario real y aumento del déficit fiscal","Superávit fiscal, estabilización del tipo de cambio y expansión exportadora","Industrialización exitosa con incremento del empleo y los salarios"],ans:[1],exp:"Los resultados inmediatos fueron: recesión, inflación récord, caída del salario real, aumento del déficit fiscal y deterioro de la estructura productiva."},
+        {id:78,mod:"m2",type:"multi",q:"¿Cuáles de los siguientes hechos caracterizan el contexto del primer peronismo? (seleccioná todas las correctas)",opts:["Posguerra con condiciones favorables para exportaciones","Exclusión de Argentina del Plan Marshall","Tercera posición en la Guerra Fría","Alianza formal con el bloque soviético","Superávit de reservas acumuladas durante la Segunda Guerra"],ans:[0,1,2,4],exp:"El contexto incluía: posguerra favorable, exclusión del Plan Marshall, tercera posición y superávit de reservas acumuladas durante la Segunda Guerra Mundial."},
+        {id:79,mod:"m2",type:"vf",q:"Bajo el modelo desarrollista, el Estado invertía preferentemente en grandes proyectos estratégicos, dejando a las pymes sin acceso a esos beneficios.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Las inversiones públicas se canalizaban hacia grandes proyectos estratégicos, mientras las pymes debían adaptarse a un entorno más competitivo y menos previsible."},
+        {id:80,mod:"m2",type:"mc",q:"¿Cuál fue el año en que el primer peronismo alcanzó plena conciencia de que el ciclo expansivo se había agotado y lanzó un plan de ajuste?",opts:["1948","1950","1952","1955"],ans:[2],exp:"En 1952 el gobierno de Perón reconoció que el ciclo expansivo iniciado en 1946 se había agotado, con tres años de estancamiento, inflación creciente y reservas en caída."},
+        {id:81,mod:"m1",type:"mc",q:"¿Qué relación sostenía la teoría de las ventajas comparativas con el modelo de inserción internacional argentino?",opts:["Cada país debía producir todos los bienes para ser autosuficiente","Los países productores de materias primas debían eliminar restricciones arancelarias para favorecer el comercio exterior","Argentina debía proteger su industria con altos aranceles","El libre comercio era perjudicial para los países periféricos"],ans:[1],exp:"Según la teoría de las ventajas comparativas, los países productores de materias primas como Argentina debían eliminar restricciones arancelarias para favorecer el libre comercio internacional."},
+        {id:82,mod:"m1",type:"vf",q:"La Ley nro. 1130 de 1881 creó el peso oro para unificar y estabilizar el sistema monetario argentino.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La Ley 1130 de 1881 creó el peso oro, estableciendo una equivalencia clara entre las emisiones bancarias y el respaldo metálico para restaurar la confianza."},
+        {id:83,mod:"m1",type:"mc",q:"¿Qué consecuencia tuvo para las economías regionales artesanales la expansión del ferrocarril a partir de 1880?",opts:["Las fortaleció al conectarlas a nuevos mercados","Las desplazó casi por completo al conectar las regiones con productos importados más competitivos","No tuvo impacto porque las artesanías eran superiores en calidad","Las impulsó a exportar sus productos al exterior"],ans:[1],exp:"Los productos importados, más competitivos gracias a la producción en serie, desplazaron casi por completo a las industrias artesanales locales al conectarse vía ferrocarril."},
+        {id:84,mod:"m2",type:"mc",q:"¿Qué institución canalizó el financiamiento a tasas moderadas durante el gobierno de Illia para mejorar la productividad?",opts:["El IAPI y el BCRA","El Banco Nación y otras entidades públicas","El FMI y el Banco Mundial","Las cámaras empresariales y sindicatos"],ans:[1],exp:"El Banco Nación y otras entidades públicas canalizaron financiamiento a tasas moderadas con el objetivo de mejorar la productividad y reducir la dependencia de insumos importados."},
+        {id:85,mod:"m2",type:"vf",q:"El ciclo stop and go se caracterizaba porque las políticas contractivas (stop) provocaban recesión, desempleo y pérdida de poder adquisitivo.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Las políticas contractivas del 'stop' reducían el gasto público, frenaban el crédito y ajustaban el tipo de cambio, provocando recesión, desempleo y pérdida de poder adquisitivo."},
+        {id:86,mod:"m1",type:"mc",q:"¿Qué papel jugó la Corte Suprema independiente en el desarrollo económico argentino post-1853?",opts:["Permitió la emisión monetaria discrecional del Estado","Generó previsibilidad y seguridad jurídica necesaria para atraer inversiones","Reguló directamente las tarifas de los ferrocarriles","Estableció el tipo de cambio fijo con el patrón oro"],ans:[1],exp:"La Corte Suprema independiente con jurisdicción federal generó previsibilidad y seguridad jurídica, elementos clave para atraer capitales y mano de obra extranjera."},
+        {id:87,mod:"m2",type:"mc",q:"¿Cuál fue la influencia de la CEPAL y Raúl Prebisch en el desarrollismo argentino?",opts:["Promovieron el retorno al libre mercado y la especialización agroexportadora","Fundamentaron la necesidad de industrialización para superar los límites del modelo agroexportador","Justificaron la dependencia del capital extranjero sin condicionamientos","Impulsaron la integración financiera con el sistema de Bretton Woods"],ans:[1],exp:"La CEPAL y Prebisch promovieron la industrialización sustitutiva como forma de superar los términos de intercambio desfavorables del modelo primario-exportador, influenciando directamente al desarrollismo."},
+        {id:88,mod:"m1",type:"vf",q:"El impuesto al consumo y particularmente los aranceles a las importaciones fueron la base del régimen fiscal durante el auge agroexportador.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El régimen fiscal se basaba en impuestos al consumo, especialmente gravámenes a las importaciones, que junto con el ordenamiento de la deuda pública generaron un flujo continuo de capitales."},
+        {id:89,mod:"m2",type:"mc",q:"¿Qué reveló la huelga ferroviaria de 1952 sobre el modelo peronista?",opts:["Que el Estado era demasiado fuerte para ser cuestionado","Que la crisis económica comenzaba a erosionar la legitimidad del modelo político","Que los sindicatos apoyaban incondicionalmente al gobierno","Que la economía crecía sostenidamente sin tensiones sociales"],ans:[1],exp:"La huelga ferroviaria ilustró cómo la crisis económica comenzaba a erosionar la legitimidad del modelo político y ponía en juego el pacto social sobre el que se construyó el primer peronismo."},
+        {id:90,mod:"m2",type:"vf",q:"Los resultados del modelo peronista entre 1946-1949 fueron completamente positivos sin ninguna tensión estructural.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Los resultados fueron mixtos: lograron transformar la estructura productiva y generar bienestar en el corto plazo, pero a costa de desequilibrios macroeconómicos y tensiones que marcarían los años siguientes."},
+        {id:91,mod:"m1",type:"mc",q:"¿Cuál fue la función de la industria harinera en el período 1880-1914?",opts:["Exportar harina exclusivamente a Europa","Desarrollarse a partir del auge triguero en la Pampa, trasladando molinos a centros urbanos","Abastecer únicamente al mercado doméstico con importaciones controladas","Reemplazar a la industria azucarera tucumana"],ans:[1],exp:"La industria harinera creció con el auge del trigo en la Pampa húmeda, trasladando los molinos regionales a centros urbanos donde se aprovecharon economías de escala."},
+        {id:92,mod:"m2",type:"mc",q:"¿Qué tensión central caracterizó el doble estrangulamiento de pymes como INDUMA S.A. bajo Frondizi?",opts:["Exceso de demanda y falta de capacidad productiva","Aumento de costos por devaluación e imposibilidad de trasladarlos a precios por baja demanda","Superávit comercial con déficit fiscal simultáneo","Exceso de crédito bancario con inflación controlada"],ans:[1],exp:"Las pymes sufrieron un doble estrangulamiento: aumento de costos (por devaluación y encarecimiento de insumos importados) e imposibilidad de trasladarlos a precios por la baja demanda."},
+        {id:93,mod:"m1",type:"vf",q:"Las fluctuaciones de la demanda externa no afectaban significativamente a la economía argentina en el período agroexportador.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Argentina carecía de herramientas de control sobre las principales variables macroeconómicas al estar integrada como exportador de materias primas, quedando muy expuesta a las fluctuaciones globales."},
+        {id:94,mod:"m2",type:"mc",q:"¿Cuál fue el saldo del modelo económico de Illia en términos inflacionarios, según el material?",opts:["La inflación se disparó al 80% anual durante su gestión","En 1964 el IPC mostró una notable desaceleración en comparación con años previos","Se registró deflación por primera vez en décadas","La inflación no fue un objetivo de política de Illia"],ans:[1],exp:"En 1964, el índice de precios al consumidor registró una notable desaceleración en comparación con los años previos, reforzando la credibilidad de la estrategia gradualista de Illia."},
+        {id:95,mod:"m1",type:"mc",q:"¿Qué inversión realizó Justo Belgrano en la Estancia El Progreso que incrementó sus exportaciones hacia Europa?",opts:["Compra de tierras adicionales en el norte de Argentina","Inversión en planta de almacenamiento y conexiones ferroviarias","Creación de una empresa de navegación fluvial","Fundación de un banco agrícola regional"],ans:[1],exp:"La inversión en una planta de almacenamiento y en conexiones ferroviarias le permitió a Belgrano incrementar las exportaciones hacia Europa, particularmente a Inglaterra y Alemania."},
+        {id:96,mod:"m2",type:"vf",q:"La política cambiaria de Illia apostó a la estabilidad del tipo de cambio nominal para contener las expectativas inflacionarias.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Se evitó una devaluación brusca, apostando a la estabilidad del tipo de cambio nominal y a la administración cuidadosa de las reservas."},
+        {id:97,mod:"m1",type:"mc",q:"¿Cuál fue el impacto social de la crisis del Banco Río de la Plata en 1890?",opts:["Solo afectó a los grandes propietarios rurales","Miles de pequeños productores, comerciantes y ahorristas perdieron sus capitales","Benefició a los trabajadores por la deflación de precios","No tuvo consecuencias sociales significativas"],ans:[1],exp:"Miles de pequeños productores, comerciantes y ahorristas perdieron sus capitales, generando descontento y desconfianza hacia el sistema financiero y el gobierno."},
+        {id:98,mod:"m2",type:"mc",q:"¿Qué tipo de industria se desarrolló bajo el peronismo pero con marcados desequilibrios sectoriales?",opts:["Industria pesada, energética y de bienes de capital","Industria de bienes de consumo (industria liviana)","Industria de alta tecnología electrónica","Industria extractiva minera"],ans:[1],exp:"Desde los años del peronismo había una base manufacturera con marcados desequilibrios: se había desarrollado industria de bienes de consumo, pero no la industria pesada ni de bienes de capital."},
+        {id:99,mod:"m1",type:"vf",q:"La Segunda Guerra Mundial abrió oportunidades para el desarrollo de industrias locales en Argentina.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La guerra profundizó las restricciones al comercio internacional, pero también abrió oportunidades para el desarrollo de industrias locales y el fortalecimiento del papel del Estado."},
+        {id:100,mod:"m2",type:"mc",q:"¿Qué representó la exclusión de Argentina del Plan Marshall?",opts:["Un acuerdo de libre comercio con Europa","Un signo de las tensiones de la tercera posición con Estados Unidos","Un fracaso diplomático de la cancillería argentina","Una decisión voluntaria de Argentina para preservar la soberanía"],ans:[1],exp:"La exclusión de Argentina del Plan Marshall evidenció la política de la tercera posición y la desconfianza mutua con Estados Unidos que caracterizó la era peronista."},
+        {id:101,mod:"m1",type:"mc",q:"¿Cuáles son las fuentes bibliográficas principales citadas en el material de Módulo 1?",opts:["Marx (1867) y Keynes (1936)","Ferrer (2021) y Martín Cuesta y Banzato (2025)","CEPAL (1950) y Prebisch (1949)","Friedman (1963) y Hayek (1944)"],ans:[1],exp:"Las fuentes bibliográficas principales son Ferrer (2021), La economía argentina, y Martín Cuesta y Banzato (2025), Historia económica de Argentina: siglos XVI-XXI."},
+        {id:102,mod:"m2",type:"vf",q:"El gobierno de Illia anuló los contratos petroleros firmados durante la gestión de Frondizi.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Una de las medidas emblemáticas de Illia fue la anulación de los contratos petroleros firmados con empresas extranjeras durante la gestión frondicista."},
+        {id:103,mod:"m1",type:"mc",q:"Según el material, ¿cómo afectaban las crisis de los países centrales a Argentina?",opts:["Le generaban oportunidades de exportación adicionales","Reducían la demanda de productos agropecuarios y afectaban el ingreso nacional argentino","No tenían impacto porque Argentina era autosuficiente","Solo afectaban al sector financiero, no al productivo"],ans:[1],exp:"Una disminución del ingreso en Europa se traducía en menor demanda de productos agropecuarios, caída de exportaciones, reducción del ingreso nacional y menor capacidad de importar."},
+        {id:104,mod:"m2",type:"mc",q:"¿Qué limitación enfrentó el gobierno de Illia para consolidar su proyecto económico?",opts:["La alta inflación que corroía el poder adquisitivo de la clase media","La carencia de respaldo político de empresarios, movimiento obrero y Fuerzas Armadas","El déficit fiscal crónico que impedía el gasto social","La escasez de reservas que obligaba a recurrir al FMI"],ans:[1],exp:"El proyecto económico de Illia careció del respaldo político necesario: ni grandes grupos empresarios, ni el movimiento obrero, ni las Fuerzas Armadas se integraron como aliados estables."},
+        {id:105,mod:"m1",type:"vf",q:"Los frigoríficos argentinos fueron financiados principalmente con capitales extranjeros.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. Las inversiones extranjeras, principalmente británicas, financiaron infraestructura clave como ferrocarriles, puertos, frigoríficos y silos que sustentaron el modelo agroexportador."},
+        {id:106,mod:"m2",type:"mc",q:"¿Qué dilema de política económica enfrentó permanentemente Frondizi entre expansión e inflación?",opts:["La necesidad de industrialización frente a los requerimientos del FMI de estabilización","La demanda de mayor gasto social frente a la necesidad de ahorrar para inversión","La exigencia sindical de salarios reales mayores frente al superávit fiscal","La necesidad de tipo de cambio fijo frente a la demanda de flotar"],ans:[0],exp:"Frondizi entendía que sin transformación estructural no habría salida, pero las limitaciones fiscales y la necesidad de estabilizar la moneda obligaban a atender los requerimientos del FMI."},
+        {id:107,mod:"m1",type:"mc",q:"¿Qué papel cumplió el ferrocarril en la transformación de la economía argentina desde 1880?",opts:["Fue exclusivamente un medio de transporte de pasajeros","Redujo costos logísticos y permitió la explotación rentable de las tierras de la Pampa húmeda","Compitió con la navegación a vapor en los ríos interiores","Fue gestionado siempre por el Estado argentino"],ans:[1],exp:"El ferrocarril acercó mercados distantes, redujo costos logísticos y permitió la explotación rentable de las tierras fértiles de la Pampa húmeda, antes subutilizadas."},
+        {id:108,mod:"m2",type:"vf",q:"El Plan Pinedo logró plena aplicación y transformó definitivamente la estructura económica argentina.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. La falta de consenso político y las tensiones internas impidieron la plena aplicación del Plan Pinedo, aunque su visión anticipó muchas políticas que se consolidarían posteriormente."},
+        {id:109,mod:"m1",type:"mc",q:"¿Qué mecanismo ajustaba el déficit comercial bajo el patrón oro según el material?",opts:["La devaluación discrecional del gobierno","La contracción monetaria que reducía precios internos y aumentaba la competitividad exportadora","El aumento de subsidios a las exportaciones","La imposición de controles de capital"],ans:[1],exp:"Bajo patrón oro, la contracción monetaria reducía precios internos, aumentando la competitividad de exportaciones y reduciendo importaciones, ajustando así el déficit comercial."},
+        {id:110,mod:"m2",type:"mc",q:"¿Qué característica tuvo el impacto sectorial del modelo de Illia según el material?",opts:["Benefició principalmente al sector agropecuario exportador","Mostró una lógica orientada al mercado interno con protagonismo del Estado","Priorizó la atracción de inversión extranjera directa en infraestructura","Se basó en la apertura comercial como motor del crecimiento"],ans:[1],exp:"El impacto sectorial del modelo de Illia reflejó una lógica orientada al mercado interno, con protagonismo del Estado y foco en la producción nacional."},
+        {id:111,mod:"m1",type:"vf",q:"La carne congelada fue la primera forma en que Argentina accedió al mercado británico, antes de la carne enfriada.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. En una primera etapa, la exportación de carne congelada abrió nuevas oportunidades para Argentina, que luego se ampliaron con el desarrollo de la carne enfriada, más rentable."},
+        {id:112,mod:"m2",type:"mc",q:"¿En qué año Frondizi asumió la presidencia de Argentina?",opts:["1955","1956","1958","1960"],ans:[2],exp:"Arturo Frondizi asumió la presidencia de Argentina en 1958, inaugurando el período desarrollista."},
+        {id:113,mod:"m1",type:"mc",q:"¿Cuál fue el artículo de la Constitución Nacional de 1853 que estableció las atribuciones impositivas entre la Nación y las provincias?",opts:["Artículo 1","Artículo 4","Artículo 14","Artículo 67"],ans:[1],exp:"El Artículo 4 de la Constitución Nacional de 1853 estableció el pacto fiscal entre la Nación y las provincias, definiendo las atribuciones impositivas."},
+        {id:114,mod:"m2",type:"vf",q:"La industria farmacéutica (laboratorios) fue uno de los sectores con buen desempeño bajo el gobierno de Illia.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La industria manufacturera liviana, incluyendo farmacéuticos, mostró un desempeño sólido durante la gestión de Illia, según el caso de Laboratorios Andina S.A."},
+        {id:115,mod:"m1",type:"mc",q:"¿Qué período histórico se describe como 'la edad dorada del modelo agroexportador' en el material?",opts:["1853-1880","1880-1900","1900-1914","1920-1930"],ans:[2],exp:"El período 1900-1914 generó una verdadera 'edad dorada' del modelo agroexportador, con el índice de precios de exportación creciendo un 38% y un boom exportador notable."},
+        {id:116,mod:"m2",type:"mc",q:"¿Cuál fue la función del Banco Industrial mencionado en el material del primer peronismo?",opts:["Regular el tipo de cambio y las reservas internacionales","Promover la inversión productiva nacional","Administrar las deudas externas del Estado","Controlar la emisión monetaria en reemplazo del BCRA"],ans:[1],exp:"El Banco Industrial fue una institución del primer peronismo orientada a promover la inversión productiva a través del financiamiento al sector industrial."},
+        {id:117,mod:"m1",type:"vf",q:"El Código Civil de la Nación creó condiciones legales que promovieron la incorporación de tierras a la producción.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. El Código Civil creó condiciones legales que promovieron la incorporación de tierras a la producción destinada tanto al mercado interno como al externo."},
+        {id:118,mod:"m2",type:"mc",q:"¿Qué característica del aparato productivo bajo Illia seguía generando restricción externa?",opts:["La excesiva apertura comercial sin protección","La escasa diversificación y dependencia de importaciones para la producción industrial","El superávit fiscal que limitaba la inversión pública","La sobrevaluación del peso que restaba competitividad exportadora"],ans:[1],exp:"La escasa diversificación del aparato productivo y la dependencia de importaciones para la producción industrial seguían presentes, reactivando síntomas de la restricción externa."},
+        {id:119,mod:"m1",type:"mc",q:"¿Cuál fue el papel de los sindicatos en la visión económica peronista?",opts:["Eran vistos como obstáculos para la productividad empresarial","Perón priorizó a los sindicatos que apoyaban su política laboral para consolidar su base de poder","Fueron eliminados y reemplazados por corporaciones estatales","Se les concedió autonomía plena sin vínculos con el Estado"],ans:[1],exp:"Perón priorizó a los sindicatos que apoyaban su política laboral, mientras debilitaba a los más independientes, consolidando su base de poder mediante la armonía de clases."},
+        {id:120,mod:"m2",type:"vf",q:"La Argentina de los años 50-60 pudo sostener el crecimiento sin recurrir al ajuste externo gracias a su diversificación exportadora.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Precisamente la falta de diversificación exportadora y la dependencia tecnológica generaban el ciclo stop and go, donde el crecimiento siempre terminaba con una crisis de balanza de pagos."},
+        {id:121,mod:"m1",type:"mc",q:"¿A qué modelo económico pertenece Argentina como 'país periférico' según la teoría del bien primario exportable?",opts:["Centro industrial autónomo","Periferia exportadora de materias primas para los centros industriales","Semi-periferia con industrialización media","País central con colonias de exportación"],ans:[1],exp:"Argentina se integró como país periférico a la división internacional del trabajo: exportaba materias primas a los países industrializados (centros) e importaba manufacturas."},
+        {id:122,mod:"m2",type:"mc",q:"¿Cuántos años de estancamiento acumulaba la economía argentina cuando Perón lanzó el plan de ajuste en 1952?",opts:["1 año","2 años","3 años","5 años"],ans:[2],exp:"En 1952, la economía arrastraba tres años de estancamiento, con inflación creciente, reservas en caída, restricciones energéticas y déficit fiscal limitante."},
+        {id:123,mod:"m1",type:"vf",q:"La cría de ovinos para exportar lana fue una de las primeras actividades de la Estancia El Progreso.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. En 1884 Justo Belgrano fundó la estancia El Progreso, dedicada inicialmente a la cría de ovinos en provecho de la demanda internacional de lana."},
+        {id:124,mod:"m2",type:"mc",q:"¿Cómo describía el desarrollismo la baja tasa de ahorro e inversión nacional que trababa el crecimiento?",opts:["La trampa exportadora","La trampa de la pobreza","El ciclo de Kondratiev","La maldición de los recursos naturales"],ans:[1],exp:"El desarrollismo identificaba el problema de la baja tasa de ahorro e inversión como la 'trampa de la pobreza': los países pobres no ahorran, no invierten y no rompen el subdesarrollo."},
+        {id:125,mod:"m1",type:"mc",q:"¿Qué consecuencia tenía para Argentina la fuga de capitales bajo el patrón oro?",opts:["Bajaban las tasas de interés internas estimulando el consumo","Subían las tasas de interés internas atrayendo nuevos flujos de capital","El Banco Central emitía moneda para compensar la salida de divisas","El gobierno devaluaba automáticamente el peso"],ans:[1],exp:"La contracción de la oferta monetaria por fuga de capitales generaba aumento de tasas de interés internas, lo que atraía nuevos flujos de capital y estabilizaba el mercado."},
+        {id:126,mod:"m2",type:"vf",q:"La Constitución de 1949 durante el peronismo amplió los derechos sociales incluyendo el trabajo y la seguridad social.",opts:["Verdadero","Falso"],ans:[0],exp:"Verdadero. La Constitución de 1949 reformó la carta magna incorporando los derechos sociales del trabajo, la familia, la ancianidad y la educación, en consonancia con el proyecto justicialista."},
+        {id:127,mod:"m1",type:"mc",q:"¿Cuál fue el principal origen del capital fijo (infraestructura) que permitió el crecimiento argentino entre 1900 y 1929?",opts:["Ahorro interno de los trabajadores inmigrantes","Capitales extranjeros principalmente británicos","Fondos del gobierno nacional recaudados por impuestos al campo","Préstamos del Banco Interamericano de Desarrollo"],ans:[1],exp:"Los capitales extranjeros, especialmente británicos, financiaron infraestructura clave como ferrocarriles, puertos, frigoríficos y silos, impulsando el capital fijo nacional."},
+        {id:128,mod:"m2",type:"mc",q:"¿Qué sector industrial mostró mayor dinamismo durante el gobierno de Illia?",opts:["Siderurgia y petroquímica pesada","Alimentos, textiles, químicos y farmacéuticos","Automotriz y maquinaria pesada","Minería y extracción de recursos naturales"],ans:[1],exp:"La industria manufacturera mostró un desempeño sólido, con especial dinamismo en sectores como alimentos, textiles, químicos y farmacéuticos durante la gestión de Illia."},
+        {id:129,mod:"m1",type:"vf",q:"Argentina tenía pleno control sobre sus variables macroeconómicas al estar integrada al mercado mundial como exportador de materias primas.",opts:["Verdadero","Falso"],ans:[1],exp:"Falso. Al estar integrada como exportador de materias primas y deudor internacional, Argentina carecía de herramientas de control sobre las principales variables macroeconómicas."},
+        {id:130,mod:"m2",type:"multi",q:"¿Cuáles de los siguientes elementos dejó como legado el Plan Pinedo para la historia económica argentina? (seleccioná todas las correctas)",opts:["La importancia de anticipar desafíos internacionales","El fortalecimiento de capacidades nacionales","La necesidad de un Estado activo y políticas integrales de desarrollo","Una aplicación plena que transformó la economía","La búsqueda de inserción internacional estratégica"],ans:[0,1,2,4],exp:"El legado del Plan Pinedo incluyó: la importancia de anticipar desafíos, fortalecer capacidades nacionales, diseñar políticas integrales y una inserción internacional estratégica, aunque no logró plena aplicación."}
+    ];
+
+    let questions = [...ALL_QUESTIONS];
+    let current = 0;
+    let answered = 0;
+    let correct = 0;
+    let wrong = 0;
+    let selected = [];
+    let revealed = false;
+    let filter = 'all';
+
+    function setFilter(f) {
+        filter = f;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        if (f === 'all') questions = [...ALL_QUESTIONS];
+        else if (f === 'm1') questions = ALL_QUESTIONS.filter(q => q.mod === 'm1');
+        else if (f === 'm2') questions = ALL_QUESTIONS.filter(q => q.mod === 'm2');
+        else if (f === 'vf') questions = ALL_QUESTIONS.filter(q => q.type === 'vf');
+        else if (f === 'mc') questions = ALL_QUESTIONS.filter(q => q.type === 'mc');
+        else if (f === 'multi') questions = ALL_QUESTIONS.filter(q => q.type === 'multi');
+        current = 0; answered = 0; correct = 0; wrong = 0; selected = []; revealed = false;
+        document.getElementById('sTotal').textContent = questions.length;
+        updateStats();
+        document.getElementById('resultsArea').style.display = 'none';
+        document.getElementById('questionArea').style.display = '';
+        render();
+    }
+
+    function shuffle(arr) { let a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    function render() {
+        if (current >= questions.length) { showResults(); return; }
+        const q = questions[current];
+        const pct = Math.round((answered / questions.length) * 100);
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressText').textContent = answered + ' / ' + questions.length;
+        selected = []; revealed = false;
+
+        const tagMod = q.mod === 'm1' ? '<span class="qtag tag-m1">Módulo 1</span>' : '<span class="qtag tag-m2">Módulo 2</span>';
+        const tagType = q.type === 'vf' ? '<span class="qtag tag-vf">V/F</span>' : q.type === 'multi' ? '<span class="qtag tag-multi">Multi-opción</span>' : '<span class="qtag tag-mc">Multiple choice</span>';
+
+        let optsHtml = '';
+        if (q.type === 'multi') { optsHtml = '<p class="checkbox-hint"><i class="ti ti-info-circle" aria-hidden="true" style="font-size:14px;vertical-align:-2px"></i> Seleccioná todas las opciones correctas</p>'; }
+        q.opts.forEach((o, i) => {
+            const letter = String.fromCharCode(65 + i);
+            optsHtml += `<div class="opt" id="opt_${i}" onclick="selectOpt(${i})" style="cursor:pointer"><span class="opt-letter">${letter}</span><span class="opt-text">${o}</span></div>`;
+        });
+
+        document.getElementById('questionArea').innerHTML = `
+            <div class="card">
+                <div class="nav-row"><span class="qnum">Pregunta ${current + 1} de ${questions.length}</span><span class="nav-counter">ID #${q.id}</span></div>
+                <div>${tagMod}${tagType}</div>
+                <p class="qtext">${q.q}</p>
+                <div class="options" id="optsList">${optsHtml}</div>
+                <div id="feedbackArea"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" onclick="confirm_ans()" id="btnConfirm">Confirmar</button>
+                    <button class="btn btn-skip" onclick="skipQ()">Saltar →</button>
+                </div>
+            </div>`;
+    }
+
+    function selectOpt(i) {
+        if (revealed) return;
+        const q = questions[current];
+        if (q.type === 'multi') {
+            const idx = selected.indexOf(i);
+            if (idx === -1) selected.push(i);
+            else selected.splice(idx, 1);
+            q.opts.forEach((_, j) => {
+                const el = document.getElementById('opt_' + j);
+                if (selected.includes(j)) el.classList.add('selected');
+                else el.classList.remove('selected');
+            });
+        } else {
+            selected = [i];
+            q.opts.forEach((_, j) => {
+                const el = document.getElementById('opt_' + j);
+                if (j === i) el.classList.add('selected');
+                else el.classList.remove('selected');
+            });
+        }
+    }
+
+    function confirm_ans() {
+        if (selected.length === 0) return;
+        if (revealed) return;
+        revealed = true;
+        const q = questions[current];
+        const isCorrect = JSON.stringify(selected.sort()) === JSON.stringify(q.ans.slice().sort());
+        answered++;
+        if (isCorrect) correct++; else wrong++;
+
+        q.opts.forEach((_, j) => {
+            const el = document.getElementById('opt_' + j);
+            el.style.cursor = 'default';
+            el.classList.remove('selected');
+            if (q.ans.includes(j)) el.classList.add('correct');
+            else if (selected.includes(j) && !q.ans.includes(j)) el.classList.add('incorrect');
+        });
+
+        const fb = document.getElementById('feedbackArea');
+        fb.innerHTML = `<div class="feedback ${isCorrect ? 'fb-correct' : 'fb-incorrect'}"><strong>${isCorrect ? '✓ Correcto' : '✗ Incorrecto'}</strong> — ${q.exp}</div>`;
+        document.getElementById('btnConfirm').textContent = 'Siguiente →';
+        document.getElementById('btnConfirm').onclick = nextQ;
+        updateStats();
+    }
+
+    function skipQ() { current++; render(); }
+    function nextQ() { current++; render(); }
+
+    function updateStats() {
+        document.getElementById('sCorrect').textContent = correct;
+        document.getElementById('sWrong').textContent = wrong;
+        const tot = correct + wrong;
+        document.getElementById('sPct').textContent = tot > 0 ? Math.round((correct / tot) * 100) + '%' : '0%';
+    }
+
+    function showResults() {
+        document.getElementById('questionArea').style.display = 'none';
+        const tot = correct + wrong;
+        const pct = tot > 0 ? Math.round((correct / tot) * 100) : 0;
+        const nota = pct >= 90 ? 'Excelente' : pct >= 75 ? 'Muy bueno' : pct >= 60 ? 'Aprobado' : pct >= 40 ? 'Regular' : 'Insuficiente';
+        const color = pct >= 75 ? '#1D9E75' : pct >= 60 ? '#BA7517' : '#E24B4A';
+        document.getElementById('resultsArea').style.display = '';
+        document.getElementById('resultsArea').innerHTML = `
+            <div class="results-screen">
+                <h2>¡Simulacro completado!</h2>
+                <div class="big-score" style="color:${color}">${pct}%</div>
+                <p style="font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px">${nota}</p>
+                <p style="font-size:14px;color:var(--color-text-secondary);margin-bottom:1.5rem">${correct} correctas · ${wrong} incorrectas · de ${tot} respondidas</p>
+                <div class="results-grid">
+                    <div class="stat"><div class="stat-n" style="color:#639922">${correct}</div><div class="stat-l">Correctas</div></div>
+                    <div class="stat"><div class="stat-n" style="color:#E24B4A">${wrong}</div><div class="stat-l">Incorrectas</div></div>
+                    <div class="stat"><div class="stat-n">${questions.length - tot}</div><div class="stat-l">Saltadas</div></div>
+                </div>
+                <div class="btn-row" style="justify-content:center;margin-top:1rem">
+                    <button class="btn btn-primary" onclick="restartQuiz()">Reiniciar simulacro</button>
+                    <button class="btn" onclick="sendPrompt('Explícame los temas donde más dudas tuve del módulo 1 y 2')">Repasar temas ↗</button>
+                </div>
+            </div>`;
+        updateStats();
+    }
+
+    function restartQuiz() {
+        questions = shuffle([...ALL_QUESTIONS]);
+        current = 0; answered = 0; correct = 0; wrong = 0; selected = []; revealed = false;
+        document.getElementById('resultsArea').style.display = 'none';
+        document.getElementById('questionArea').style.display = '';
+        updateStats();
+        render();
+    }
+    window.setFilter = setFilter;
+    window.selectOpt = selectOpt;
+    window.confirm_ans = confirm_ans;
+    window.skipQ = skipQ;
+    window.nextQ = nextQ;
+    window.restartQuiz = restartQuiz;
+    window.sendPrompt = function(msg) { alert("📖 Función de repaso: " + msg + "\n\nPodés repasar los módulos consultando las explicaciones de cada pregunta."); };
+
+    questions = shuffle(questions);
+    render();
+</script>
+</body>
+</html>
